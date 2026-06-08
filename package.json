@@ -1,0 +1,98 @@
+{
+  "name": "operant",
+  "displayName": "Operant",
+  "description": "Agentic AI coding assistant with codebase memory and multi-file editing",
+  "version": "0.1.0",
+  "publisher": "operant",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Machine Learning"
+  ],
+  "activationEvents": [
+    "onView:operantPanel.chatView",
+    "onCommand:operant.chat",
+    "onCommand:operant.editSelection",
+    "onCommand:operant.indexWorkspace"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "operant.chat",
+        "title": "Operant: Open Chat",
+        "category": "Operant"
+      },
+      {
+        "command": "operant.editSelection",
+        "title": "Operant: Edit Selection",
+        "category": "Operant"
+      },
+      {
+        "command": "operant.indexWorkspace",
+        "title": "Operant: Index Workspace",
+        "category": "Operant"
+      },
+      {
+        "command": "operant.switchProvider",
+        "title": "Operant: Switch LLM Provider",
+        "category": "Operant"
+      },
+      {
+        "command": "operant.setApiKey",
+        "title": "Operant: Set API Key",
+        "category": "Operant"
+      },
+      {
+        "command": "operant.newSession",
+        "title": "Operant: New Session",
+        "category": "Operant"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "operantPanel",
+          "title": "Operant",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "operantPanel": [
+        {
+          "type": "webview",
+          "id": "operantPanel.chatView",
+          "name": "Chat"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "operant.chat",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "eslint": "^8.56.0",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.3.3",
+    "webpack": "^5.89.0",
+    "webpack-cli": "^5.1.4"
+  }
+}

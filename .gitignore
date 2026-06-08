@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.operantindex/
+*.vsix
+.DS_Store
+.vscode-test/
+

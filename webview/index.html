@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; script-src 'nonce-${nonce}' https://cdnjs.cloudflare.com; font-src https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src ${webview.cspSource} https:; connect-src 'none';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operant Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    /* Premium Design System Elements */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: var(--vscode-sideBar-background);
+      color: var(--vscode-foreground);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: var(--vscode-font-size, 13px);
+      overflow: hidden;
+    }
+    #container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    #header {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--vscode-panel-border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(8px);
+    }
+    .row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .space-between {
+      justify-content: space-between;
+    }
+    .logo-area {
+      font-weight: 700;
+      font-size: 0.98em;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      letter-spacing: 0.5px;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--vscode-foreground);
+      cursor: pointer;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(128, 128, 128, 0.2);
+    }
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+    #model-select {
+      flex: 1;
+      background: var(--vscode-dropdown-background);
+      border: 1px solid var(--vscode-dropdown-border);
+      color: var(--vscode-dropdown-foreground);
+      padding: 3px 6px;
+      border-radius: 4px;
+      outline: none;
+      font-family: inherit;
+      font-size: 0.88em;
+      cursor: pointer;
+    }
+    #model-select:focus {
+      border-color: var(--vscode-focusBorder);
+    }
+    #key-btn {
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border: none;
+      border-radius: 4px;
+      width: 22px;
+      height: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+    #key-btn:hover {
+      background: var(--vscode-button-hoverBackground);
+    }
+    /* Smooth Sliding Mode Indicator */
+    #mode-selector {
+      position: relative;
+      display: flex;
+      gap: 2px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px;
+    }
+    #mode-indicator {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      width: calc(50% - 3px);
+      background: var(--vscode-button-background);
+      border-radius: 4px;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1;
+    }
+    .mode-pill {
+      position: relative;
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--vscode-descriptionForeground);
+      padding: 4px 0;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      text-align: center;
+      z-index: 2;
+      transition: color 0.2s ease;
+      font-size: 0.82em;
+    }
+    .mode-pill.active {
+      color: var(--vscode-button-foreground);
+    }
+
+    /* History Drawer sliding down */
+    #history-drawer {
+      max-height: 0;
+      overflow: hidden;
+      border-bottom: 0 solid var(--vscode-panel-border);
+      background: rgba(0, 0, 0, 0.2);
+      transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1), border-bottom-width 0.25s ease;
+    }
+    #history-drawer.expanded {
+      max-height: 250px;
+      border-bottom: 1px solid var(--vscode-panel-border);
+      overflow-y: auto;
+    }
+    .history-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.08);
+      font-size: 0.9em;
+      transition: background 0.15s ease;
+    }
+    .history-item:hover {
+      background: rgba(128, 128, 128, 0.15);
+    }
+    .history-title {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-time {
+      font-size: 0.8em;
+      color: var(--vscode-descriptionForeground);
+      margin-top: 2px;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Chat message slideUp animations */
+    .bubble {
+      max-width: 92%;
+      padding: 6px 9px;
+      border-radius: 6px;
+      line-height: 1.4;
+      font-size: 0.88em;
+      position: relative;
+      animation: slideUp 0.2s ease-out both;
+      word-break: break-word;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bubble.user {
+      align-self: flex-end;
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border-bottom-right-radius: 2px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+    .bubble.assistant {
+      align-self: flex-start;
+      background: var(--vscode-editor-background);
+      border: 1px solid var(--vscode-panel-border);
+      border-top-left-radius: 2px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+      width: 95%;
+      max-width: 95%;
+    }
+    .bubble.system {
+      align-self: center;
+      font-size: 0.85em;
+      color: var(--vscode-descriptionForeground);
+      font-style: italic;
+      background: rgba(0, 0, 0, 0.08);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+    .bubble.handoff {
+      align-self: center;
+      font-size: 0.85em;
+      color: var(--vscode-textLink-foreground);
+      border: 1px dashed var(--vscode-textLink-foreground);
+      background: rgba(0, 122, 255, 0.08);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    /* Monospace Code Styling */
+    .markdown-content pre {
+      background: var(--vscode-editor-background, rgba(0, 0, 0, 0.2));
+      color: var(--vscode-editor-foreground, inherit);
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      overflow-x: auto;
+      border: 1px solid var(--vscode-panel-border);
+      font-family: var(--vscode-editor-font-family, Consolas, Monaco, monospace);
+    }
+    .markdown-content code {
+      font-family: var(--vscode-editor-font-family, Consolas, Monaco, monospace);
+      font-size: 0.9em;
+      background: rgba(128, 128, 128, 0.15);
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    .markdown-content pre code {
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    /* Blinking Caret Cursor */
+    .streaming-cursor {
+      animation: blink .7s step-end infinite;
+      color: var(--vscode-textLink-foreground);
+      margin-left: 2px;
+      font-weight: bold;
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    /* Context Used Disclosure card */
+    .context-details {
+      margin-top: 8px;
+      border-top: 1px solid var(--vscode-panel-border);
+      padding-top: 6px;
+      font-size: 0.85em;
+    }
+    .context-details summary {
+      cursor: pointer;
+      color: var(--vscode-textLink-foreground);
+      outline: none;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .context-content {
+      margin-top: 4px;
+      padding: 6px 10px;
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 6px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .context-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Plan Checklist Container */
+    .plan-container {
+      margin-bottom: 7px;
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 6px;
+      border: 1px solid var(--vscode-panel-border);
+      padding: 5px 9px;
+    }
+    .plan-title {
+      font-weight: 700;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--vscode-descriptionForeground);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .plan-step {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 0;
+      font-size: 0.82em;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+      animation: slideUp 0.3s ease-out both;
+    }
+    .plan-step:last-child {
+      border-bottom: none;
+    }
+    .step-icon-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+    }
+    .step-icon-container i {
+      font-size: 13px;
+    }
+
+    /* Done/Error flashing animation */
+    @keyframes flash-green {
+      0%, 100% { background: transparent; }
+      50% { background: rgba(34, 197, 94, 0.15); }
+    }
+    @keyframes flash-red {
+      0%, 100% { background: transparent; }
+      50% { background: rgba(239, 68, 68, 0.15); }
+    }
+    .flash-done {
+      animation: flash-green 0.8s ease-in-out;
+    }
+    .flash-error {
+      animation: flash-red 0.8s ease-in-out;
+    }
+
+    /* CSS Spinner */
+    .spinner {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--vscode-textLink-foreground);
+      border-radius: 50%;
+      border-top-color: transparent;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .step-text {
+      flex: 1;
+      transition: color 0.2s ease;
+    }
+    .step-text.done {
+      color: var(--vscode-disabledForeground);
+    }
+    .step-text.running {
+      font-weight: bold;
+    }
+
+    /* Action & Diff cards */
+    .action-card {
+      margin-top: 7px;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 4px;
+      border: 1px solid var(--vscode-panel-border);
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .action-card:focus {
+      outline: 1px solid var(--vscode-focusBorder);
+    }
+    .action-title {
+      font-weight: 700;
+      font-size: 0.82em;
+    }
+    .diff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .diff-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82em;
+    }
+    .diff-file {
+      font-family: var(--vscode-editor-font-family, monospace);
+    }
+    .diff-count {
+      font-weight: bold;
+    }
+    .diff-count .added {
+      color: var(--vscode-testing-iconPassed, #388a34);
+    }
+    .diff-count .removed {
+      color: var(--vscode-errorForeground, #f44336);
+    }
+    .action-btn {
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border: none;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-family: inherit;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.82em;
+      transition: background 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    }
+    .action-btn:hover {
+      background: var(--vscode-button-hoverBackground);
+      transform: translateY(-0.5px);
+    }
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    .accept-btn {
+      background: rgba(34, 197, 94, 0.12) !important;
+      color: var(--vscode-testing-iconPassed, #388a34) !important;
+      border: 1px solid rgba(34, 197, 94, 0.2) !important;
+    }
+    .accept-btn:hover {
+      background: rgba(34, 197, 94, 0.22) !important;
+      box-shadow: none !important;
+    }
+    .reject-btn {
+      background: rgba(239, 68, 68, 0.12) !important;
+      color: var(--vscode-errorForeground, #f44336) !important;
+      border: 1px solid rgba(239, 68, 68, 0.2) !important;
+    }
+    .reject-btn:hover {
+      background: rgba(239, 68, 68, 0.22) !important;
+      box-shadow: none !important;
+    }
+    .banner {
+      align-self: center;
+      color: var(--vscode-descriptionForeground, #858585);
+      padding: 6px 12px;
+      text-align: center;
+      margin: 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85em;
+      font-weight: 500;
+      animation: slideUp 0.3s ease-out;
+    }
+
+    /* Pulsing Dots Loading State with Agent Avatar */
+    #loading-indicator {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      margin: 4px 0;
+      opacity: 1;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #loading-indicator.fade-out {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    .indicator-avatar {
+      color: var(--vscode-foreground);
+      opacity: 0.85;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      margin-left: 6px;
+    }
+    .indicator-bubble {
+      background: var(--vscode-editor-background);
+      border: 1px solid var(--vscode-panel-border);
+      padding: 8px 14px;
+      border-radius: 14px;
+      border-top-left-radius: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+    .bounce-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--vscode-foreground);
+      opacity: 0.6;
+      border-radius: 50%;
+      display: inline-block;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .bounce-dot:nth-child(1) {
+      animation-delay: -0.32s;
+    }
+    .bounce-dot:nth-child(2) {
+      animation-delay: -0.16s;
+    }
+    @keyframes bounce {
+      0%, 80%, 100% {
+        transform: scale(0.6);
+        opacity: 0.4;
+      }
+      40% {
+        transform: scale(1.1) translateY(-3px);
+        opacity: 1;
+      }
+    }
+
+    /* Empty state suggestion chips */
+    #empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      padding: 16px;
+      text-align: center;
+      animation: slideUp 0.3s ease-out both;
+    }
+    .illustration i {
+      font-size: 32px;
+      opacity: 0.25;
+      margin-bottom: 8px;
+    }
+    .empty-title {
+      font-weight: 700;
+      font-size: 1.0em;
+      opacity: 0.8;
+      margin-bottom: 4px;
+    }
+    .empty-subtitle {
+      font-size: 0.85em;
+      opacity: 0.55;
+      margin-bottom: 16px;
+    }
+    .chips-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 260px;
+    }
+    .chip {
+      background: rgba(128, 128, 128, 0.1);
+      border: 1px solid var(--vscode-panel-border);
+      color: var(--vscode-foreground);
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85em;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .chip:hover {
+      background: rgba(128, 128, 128, 0.2);
+      border-color: var(--vscode-focusBorder);
+    }
+
+    /* Input Area */
+    #input-area {
+      display: flex;
+      gap: 6px;
+      padding: 8px;
+      border-top: 1px solid var(--vscode-panel-border);
+      background: var(--vscode-sideBar-background);
+      align-items: flex-end;
+    }
+    #input {
+      flex: 1;
+      padding: 6px 8px;
+      background: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      border: 1px solid var(--vscode-input-border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.88em;
+      resize: none;
+      min-height: 30px;
+      line-height: 1.35;
+      max-height: 120px;
+      overflow-y: auto;
+      outline: none;
+    }
+    #input:focus {
+      border-color: var(--vscode-focusBorder);
+    }
+    #send {
+      height: 30px;
+      padding: 0 12px;
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.82em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #send:hover {
+      background: var(--vscode-button-hoverBackground);
+    }
+    #send:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    #autocomplete-list {
+      display: none;
+      position: absolute;
+      bottom: 65px;
+      left: 12px;
+      right: 12px;
+      background: var(--vscode-dropdown-background);
+      border: 1px solid var(--vscode-dropdown-border);
+      color: var(--vscode-dropdown-foreground);
+      max-height: 150px;
+      overflow-y: auto;
+      z-index: 1000;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .autocomplete-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.9em;
+    }
+    .autocomplete-item:hover, .autocomplete-item.active {
+      background: var(--vscode-list-activeSelectionBackground);
+      color: var(--vscode-list-activeSelectionForeground);
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <div id="header">
+      <div class="row space-between">
+        <div class="logo-area">
+          <i class="ti ti-terminal-2"></i> Operant
+        </div>
+        <div class="row" style="gap: 4px;">
+          <span id="token-badge">~0 / 200k tokens</span>
+          <button id="history-btn" class="icon-btn" title="Session History"><i class="ti ti-history"></i></button>
+          <button id="new-chat-btn" class="icon-btn" title="New Chat"><i class="ti ti-plus"></i></button>
+        </div>
+      </div>
+      <div class="row">
+        <select id="model-select">
+          <optgroup label="Anthropic">
+            <option value="anthropic:claude-sonnet-4-6">Sonnet 4.6</option>
+            <option value="anthropic:claude-haiku-4-5">Haiku 4.5</option>
+          </optgroup>
+          <optgroup label="OpenAI">
+            <option value="openai:gpt-4o">GPT-4o</option>
+            <option value="openai:gpt-4o-mini">GPT-4o Mini</option>
+          </optgroup>
+          <optgroup label="Ollama">
+            <option value="ollama:llama3.2:latest">Llama 3.2 (latest)</option>
+            <option value="ollama:llama3:latest">Llama 3 (latest)</option>
+            <option value="ollama:qwen2.5-coder:7b">Qwen 2.5 Coder 7B</option>
+            <option value="ollama:deepseek-coder-v2:16b">DeepSeek Coder V2 16B</option>
+            <option value="ollama:codellama:13b">CodeLlama 13B</option>
+          </optgroup>
+        </select>
+        <button id="key-btn" title="Configure API Key"><i class="ti ti-key"></i></button>
+      </div>
+      <div id="mode-selector">
+        <div id="mode-indicator"></div>
+        <button id="mode-chat" class="mode-pill active" data-mode="chat">Chat</button>
+        <button id="mode-agent" class="mode-pill" data-mode="agent">Agent</button>
+      </div>
+    </div>
+    
+    <!-- Collapsible drawer for history -->
+    <div id="history-drawer">
+      <div id="history-list"></div>
+    </div>
+
+    <!-- Read-only past session Continue banner -->
+    <div id="continue-banner" style="display: none; justify-content: center; padding: 10px; background: rgba(0,0,0,0.2); gap: 10px; align-items: center; border-bottom: 1px solid var(--vscode-panel-border);">
+      <span>Viewing past session</span>
+      <button class="action-btn" id="continue-chat-btn" style="padding: 4px 10px;"><i class="ti ti-player-play"></i> Continue</button>
+    </div>
+
+    <div id="messages"></div>
+    
+    <div id="loading-indicator">
+      <div class="indicator-avatar">
+        <i class="ti ti-robot"></i>
+      </div>
+      <div class="indicator-bubble">
+        <span class="bounce-dot"></span>
+        <span class="bounce-dot"></span>
+        <span class="bounce-dot"></span>
+      </div>
+    </div>
+
+    <div id="autocomplete-list"></div>
+    <div id="input-area">
+      <textarea id="input" rows="1" placeholder="Ask Operant anything…"></textarea>
+      <button id="send">Send</button>
+    </div>
+  </div>
+
+  <script nonce="${nonce}" src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+  <script nonce="${nonce}" src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
+
+  <script nonce="${nonce}">
+    (function () {
+      const vscode = acquireVsCodeApi();
+      const messagesEl = document.getElementById('messages');
+      const inputEl = document.getElementById('input');
+      const sendBtn = document.getElementById('send');
+      const autocompleteList = document.getElementById('autocomplete-list');
+      const modelSelect = document.getElementById('model-select');
+      const keyBtn = document.getElementById('key-btn');
+      const modeChat = document.getElementById('mode-chat');
+      const modeAgent = document.getElementById('mode-agent');
+      const tokenBadge = document.getElementById('token-badge');
+      const historyBtn = document.getElementById('history-btn');
+      const historyDrawer = document.getElementById('history-drawer');
+      const historyList = document.getElementById('history-list');
+      const newChatBtn = document.getElementById('new-chat-btn');
+      const continueBanner = document.getElementById('continue-banner');
+      const continueChatBtn = document.getElementById('continue-chat-btn');
+      const loadingIndicator = document.getElementById('loading-indicator');
+
+      let currentAssistantBubble = null;
+      let isStreaming = false;
+      let allFiles = [];
+      let filteredFiles = [];
+      let activeIndex = -1;
+      let currentMode = 'chat';
+      let activeModel = '';
+      let activeProvider = '';
+
+      // Conversation states
+      let currentSessionId = 'session-' + Date.now();
+      let currentMessages = [];
+      let isPastReadOnly = false;
+
+      // Agent plan checklist states
+      let currentSteps = [];
+      let activeStepBubble = null;
+      let tempChunks = [];
+
+      // Ask for initial states
+      vscode.postMessage({ type: 'requestInitialState' });
+      vscode.postMessage({ type: 'requestFiles' });
+      renderHistoryList();
+      renderEmptyState();
+
+      // Mode Selection setup (Sliding pill background)
+      function selectMode(mode) {
+        currentMode = mode;
+        const indicator = document.getElementById('mode-indicator');
+        if (mode === 'chat') {
+          modeChat.classList.add('active');
+          modeAgent.classList.remove('active');
+          indicator.style.transform = 'translateX(0)';
+          inputEl.placeholder = "Ask Operant anything…";
+          tokenBadge.style.display = 'inline-block';
+        } else {
+          modeChat.classList.remove('active');
+          modeAgent.classList.add('active');
+          indicator.style.transform = 'translateX(calc(100% + 4px))';
+          inputEl.placeholder = "Describe a task for the Agent…";
+          tokenBadge.style.display = 'none';
+        }
+        vscode.postMessage({ type: 'modeChange', mode });
+      }
+
+      modeChat.addEventListener('click', () => selectMode('chat'));
+      modeAgent.addEventListener('click', () => selectMode('agent'));
+
+      // Model selector and API key handlers
+      modelSelect.addEventListener('change', () => {
+        const val = modelSelect.value;
+        const parts = val.split(':');
+        activeProvider = parts[0];
+        activeModel = parts.slice(1).join(':');
+        vscode.postMessage({ type: 'modelChange', provider: activeProvider, model: activeModel });
+      });
+
+      keyBtn.addEventListener('click', () => {
+        vscode.postMessage({ type: 'requestSetApiKey' });
+      });
+
+      // New Chat button triggers saving current & clearing screen
+      newChatBtn.addEventListener('click', startNewChat);
+
+      function startNewChat() {
+        saveCurrentSession();
+        messagesEl.innerHTML = '';
+        currentMessages = [];
+        currentSteps = [];
+        activeStepBubble = null;
+        tempChunks = [];
+        currentSessionId = 'session-' + Date.now();
+        isPastReadOnly = false;
+        continueBanner.style.display = 'none';
+        inputEl.disabled = false;
+        sendBtn.disabled = false;
+        vscode.postMessage({ type: 'newSession' });
+        renderEmptyState();
+      }
+
+      // Collapsible history drawer toggle
+      historyBtn.addEventListener('click', () => {
+        historyDrawer.classList.toggle('expanded');
+      });
+
+      function renderHistoryList() {
+        historyList.innerHTML = '';
+        const sessions = JSON.parse(sessionStorage.getItem('sessions') || '[]');
+        if (sessions.length === 0) {
+          historyList.innerHTML = '<div style="padding: 8px; text-align: center; opacity: 0.5;">No past sessions</div>';
+          return;
+        }
+        sessions.forEach(session => {
+          const item = document.createElement('div');
+          item.className = 'history-item';
+          item.innerHTML = `
+            <div class="history-title">${escapeHtml(session.title)}</div>
+            <div class="history-time">${session.timestamp}</div>
+          `;
+          item.addEventListener('click', () => {
+            loadPastSession(session);
+            historyDrawer.classList.remove('expanded');
+          });
+          historyList.appendChild(item);
+        });
+      }
+
+      function loadPastSession(session) {
+        saveCurrentSession();
+        messagesEl.innerHTML = '';
+        currentMessages = session.messages;
+        currentSteps = [];
+        activeStepBubble = null;
+        currentSessionId = session.id;
+
+        // Render loaded messages into chat view
+        currentMessages.forEach(msg => {
+          if (msg.role === 'user') {
+            appendBubble('user', msg.content);
+          } else {
+            appendBubble('assistant', msg.content, true);
+          }
+        });
+
+        // Set past session as read-only on load
+        isPastReadOnly = true;
+        continueBanner.style.display = 'flex';
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+      }
+
+      // Continue banner restores past conversation to active state
+      continueChatBtn.addEventListener('click', () => {
+        isPastReadOnly = false;
+        continueBanner.style.display = 'none';
+        inputEl.disabled = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+      });
+
+      function saveCurrentSession() {
+        if (currentMessages.length === 0) return;
+        const sessions = JSON.parse(sessionStorage.getItem('sessions') || '[]');
+        const existingIdx = sessions.findIndex(s => s.id === currentSessionId);
+        
+        let title = "Untitled Chat";
+        const firstUserMsg = currentMessages.find(m => m.role === 'user');
+        if (firstUserMsg) {
+          title = firstUserMsg.content;
+        }
+        
+        const sessionData = {
+          id: currentSessionId,
+          title: title.substring(0, 40) + (title.length > 40 ? '...' : ''),
+          timestamp: new Date().toLocaleTimeString(),
+          messages: currentMessages
+        };
+
+        if (existingIdx >= 0) {
+          sessions[existingIdx] = sessionData;
+        } else {
+          sessions.unshift(sessionData);
+        }
+        
+        if (sessions.length > 20) {
+          sessions.pop();
+        }
+        sessionStorage.setItem('sessions', JSON.stringify(sessions));
+        renderHistoryList();
+      }
+
+      // Empty State suggest chips rendering
+      function renderEmptyState() {
+        if (messagesEl.children.length > 0) return;
+
+        const empty = document.createElement('div');
+        empty.id = 'empty-state';
+        empty.innerHTML = `
+          <div class="illustration"><i class="ti ti-message-code"></i></div>
+          <div class="empty-title">Code with Operant</div>
+          <div class="empty-subtitle">Ask questions or orchestrate multi-file edits</div>
+          <div class="chips-container">
+            <button class="chip" data-text="Explain this codebase"><i class="ti ti-bulb"></i> Explain this codebase</button>
+            <button class="chip" data-text="Refactor selected code"><i class="ti ti-tool"></i> Refactor selected code</button>
+            <button class="chip" data-text="Add tests for this file"><i class="ti ti-shield-check"></i> Add tests for this file</button>
+          </div>
+        `;
+
+        empty.querySelectorAll('.chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            inputEl.value = btn.getAttribute('data-text');
+            empty.remove();
+            inputEl.focus();
+            sendMessage();
+          });
+        });
+
+        messagesEl.appendChild(empty);
+      }
+
+      function escapeHtml(text) {
+        return text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function renderMarkdown(text) {
+        if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
+          return DOMPurify.sanitize(marked.parse(text));
+        }
+        return '<p>' + escapeHtml(text).replace(/\n/g, '<br>') + '</p>';
+      }
+
+      // Appends bubble & slides it up
+      function appendBubble(role, text, isMarkdown = false) {
+        // Remove empty state if still present
+        const empty = document.getElementById('empty-state');
+        if (empty) empty.remove();
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble ' + role;
+        if (isMarkdown && text) {
+          bubble.classList.add('markdown-content');
+          bubble.innerHTML = renderMarkdown(text);
+        } else {
+          bubble.textContent = text;
+        }
+        messagesEl.appendChild(bubble);
+        bubble.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        return bubble;
+      }
+
+      // Appends plan checklist container card
+      function renderPlan(steps) {
+        const planCard = document.createElement('div');
+        planCard.className = 'plan-container';
+        
+        let html = `
+          <div class="plan-title">
+            <i class="ti ti-clipboard-list"></i> Execution Plan
+          </div>
+        `;
+        
+        steps.forEach((step, idx) => {
+          html += `
+            <div class="plan-step" id="step-${step.id}" style="animation-delay: ${idx * 80}ms">
+              <span class="step-icon-container" id="step-icon-${step.id}">
+                <i class="ti ti-circle"></i>
+              </span>
+              <span class="step-text" id="step-text-${step.id}">${escapeHtml(step.title)}</span>
+            </div>
+          `;
+        });
+        
+        planCard.innerHTML = html;
+        messagesEl.appendChild(planCard);
+        planCard.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+
+      // updateStep UI swaps icon & doesDone/Error flash animation
+      function updateStep(id, status) {
+        const row = document.getElementById(`step-${id}`);
+        const iconContainer = document.getElementById(`step-icon-${id}`);
+        const textElement = document.getElementById(`step-text-${id}`);
+        if (!row || !iconContainer || !textElement) return;
+
+        // Reset flashes
+        row.classList.remove('flash-done', 'flash-error');
+
+        if (status === 'running') {
+          iconContainer.innerHTML = '<div class="spinner"></div>';
+          textElement.className = 'step-text running';
+        } else if (status === 'done') {
+          iconContainer.innerHTML = '<i class="ti ti-circle-check" style="color: var(--vscode-testing-iconPassed, #388a34);"></i>';
+          textElement.className = 'step-text done';
+          row.classList.add('flash-done');
+        } else if (status === 'error' || status === 'failed' || status === 'rejected') {
+          iconContainer.innerHTML = '<i class="ti ti-circle-x" style="color: var(--vscode-errorForeground, #f44336);"></i>';
+          textElement.className = 'step-text error';
+          row.classList.add('flash-error');
+        } else {
+          iconContainer.innerHTML = '<i class="ti ti-circle"></i>';
+          textElement.className = 'step-text';
+        }
+      }
+
+      // Autonomous step executor
+      function executeNextStep() {
+        const nextStep = currentSteps.find(s => s.status === 'pending' || s.status === 'todo');
+        if (nextStep) {
+          nextStep.status = 'running';
+          updateStep(nextStep.id, 'running');
+          
+          activeStepBubble = appendBubble('assistant', '');
+          activeStepBubble.classList.add('cursor');
+          activeStepBubble.setAttribute('data-raw', '');
+          
+          tempChunks = []; // Reset context list
+
+          vscode.postMessage({
+            type: 'executeStep',
+            session_id: currentSessionId,
+            step_id: nextStep.id,
+            step_title: nextStep.title
+          });
+        } else {
+          const banner = document.createElement('div');
+          banner.className = 'banner';
+          banner.innerHTML = '<i class="ti ti-circle-check"></i> Task complete';
+          messagesEl.appendChild(banner);
+          banner.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          saveCurrentSession();
+        }
+      }
+
+      // Diff summary card Accept / Reject flow
+      function renderDiffCard(stepId, edits, diffSummary) {
+        const card = document.createElement('div');
+        card.className = 'action-card diff-card';
+        card.tabIndex = 0; // Focusable for shortcuts
+
+        let html = `
+          <div class="action-title">Confirm Changes</div>
+          <div class="diff-list">
+        `;
+
+        diffSummary.forEach(diff => {
+          html += `
+            <div class="diff-item">
+              <span class="diff-file">${escapeHtml(diff.file)}</span>
+              <span class="diff-count">
+                <span class="added">+${diff.added}</span>
+                <span class="removed">-${diff.removed}</span>
+              </span>
+            </div>
+          `;
+        });
+
+        html += `
+          </div>
+          <div class="row" style="margin-top: 8px;">
+            <button class="action-btn accept-btn"><i class="ti ti-check"></i> Accept</button>
+            <button class="action-btn reject-btn"><i class="ti ti-x"></i> Reject</button>
+          </div>
+        `;
+
+        card.innerHTML = html;
+
+        const acceptBtn = card.querySelector('.accept-btn');
+        const rejectBtn = card.querySelector('.reject-btn');
+
+        const accept = () => {
+          acceptBtn.disabled = true;
+          rejectBtn.disabled = true;
+          acceptBtn.textContent = 'Applying...';
+          vscode.postMessage({ type: 'confirmEdit', step_id: stepId, edits: edits });
+          card.remove();
+        };
+
+        const reject = () => {
+          acceptBtn.disabled = true;
+          rejectBtn.disabled = true;
+          rejectBtn.textContent = 'Rejecting...';
+          vscode.postMessage({ type: 'rejectEdit', step_id: stepId, edits: edits });
+          card.remove();
+        };
+
+        acceptBtn.addEventListener('click', accept);
+        rejectBtn.addEventListener('click', reject);
+
+        // Keyboard shortcuts: Enter to Accept, Escape to Reject when card is focused
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            accept();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            reject();
+          }
+        });
+
+        messagesEl.appendChild(card);
+        card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        setTimeout(() => {
+          card.focus();
+        }, 50);
+      }
+
+      function appendPreviewButton(file) {
+        const card = document.createElement('div');
+        card.className = 'action-card';
+        card.innerHTML = `
+          <div class="action-title">HTML Output Preview</div>
+          <button class="action-btn preview-btn"><i class="ti ti-external-link"></i> Preview ${escapeHtml(file)}</button>
+        `;
+        const btn = card.querySelector('.preview-btn');
+        btn.addEventListener('click', () => {
+          vscode.postMessage({ type: 'openPreview', file: file });
+        });
+        messagesEl.appendChild(card);
+        card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+
+      function appendRetryButton() {
+        const card = document.createElement('div');
+        card.className = 'action-card';
+        card.innerHTML = `
+          <div class="action-title">Step failed</div>
+          <button class="action-btn retry-btn"><i class="ti ti-refresh"></i> Retry Step</button>
+        `;
+        const btn = card.querySelector('.retry-btn');
+        btn.addEventListener('click', () => {
+          card.remove();
+          const failed = currentSteps.find(s => s.status === 'error' || s.status === 'failed' || s.status === 'rejected');
+          if (failed) {
+            failed.status = 'pending';
+            updateStep(failed.id, 'pending');
+            executeNextStep();
+          }
+        });
+        messagesEl.appendChild(card);
+        card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+
+      // Context used collapse disclosure renderer
+      function buildContextDetails(chunks) {
+        if (!chunks || chunks.length === 0) return '';
+        let html = `
+          <details class="context-details">
+            <summary><i class="ti ti-files"></i> Context files used (${chunks.length})</summary>
+            <div class="context-content">
+        `;
+        chunks.forEach(chunk => {
+          html += `
+            <div class="context-item">
+              <span style="font-family: monospace;">${escapeHtml(chunk.file)}</span>
+              <span style="opacity: 0.6;">${escapeHtml(chunk.name)} (${chunk.lines})</span>
+            </div>
+          `;
+        });
+        html += `
+            </div>
+          </details>
+        `;
+        return html;
+      }
+
+      function hideLoadingIndicator() {
+        if (loadingIndicator.style.display === 'none' || loadingIndicator.classList.contains('fade-out')) return;
+        loadingIndicator.classList.add('fade-out');
+        setTimeout(() => {
+          loadingIndicator.style.display = 'none';
+          loadingIndicator.classList.remove('fade-out');
+        }, 200);
+      }
+
+      // Send User Message
+      function sendMessage() {
+        const text = inputEl.value.trim();
+        if (!text || isStreaming || isPastReadOnly) return;
+
+        appendBubble('user', text);
+        currentMessages.push({ role: 'user', content: text });
+
+        inputEl.value = '';
+        inputEl.style.height = 'auto';
+
+        isStreaming = true;
+        sendBtn.disabled = true;
+
+        // Show pulsing indicator
+        loadingIndicator.style.display = 'flex';
+        loadingIndicator.classList.remove('fade-out');
+
+        if (currentMode === 'chat') {
+          currentAssistantBubble = appendBubble('assistant', '');
+          currentAssistantBubble.classList.add('cursor');
+          currentAssistantBubble.setAttribute('data-raw', '');
+        } else {
+          currentSteps = [];
+          activeStepBubble = null;
+          tempChunks = [];
+          appendBubble('system', 'Analyzing request and planning steps...');
+        }
+
+        vscode.postMessage({ type: 'userMessage', text, mode: currentMode });
+      }
+
+      sendBtn.addEventListener('click', sendMessage);
+
+      // Auto-expanding input textarea & key listeners
+      inputEl.addEventListener('keydown', (e) => {
+        if (autocompleteList.style.display === 'block') {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIndex = (activeIndex + 1) % filteredFiles.length;
+            updateActiveItem();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIndex = (activeIndex - 1 + filteredFiles.length) % filteredFiles.length;
+            updateActiveItem();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (activeIndex >= 0 && activeIndex < filteredFiles.length) {
+              selectFile(filteredFiles[activeIndex]);
+            }
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            hideAutocomplete();
+          }
+        } else {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+          }
+        }
+      });
+
+      inputEl.addEventListener('input', () => {
+        inputEl.style.height = 'auto';
+        inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+
+        const val = inputEl.value;
+        const cursorIdx = inputEl.selectionStart;
+        const textBeforeCursor = val.substring(0, cursorIdx);
+        const match = textBeforeCursor.match(/@(\S*)$/);
+
+        if (match) {
+          const search = match[1].toLowerCase();
+          filteredFiles = allFiles.filter(f => f.toLowerCase().includes(search));
+          renderAutocomplete();
+        } else {
+          hideAutocomplete();
+        }
+        
+        // Disabled send button when empty
+        sendBtn.disabled = !val.trim();
+      });
+
+      function renderAutocomplete() {
+        autocompleteList.innerHTML = '';
+        if (filteredFiles.length === 0) {
+          hideAutocomplete();
+          return;
+        }
+        autocompleteList.style.display = 'block';
+        activeIndex = Math.min(activeIndex, filteredFiles.length - 1);
+        if (activeIndex < 0) activeIndex = 0;
+
+        filteredFiles.forEach((file, idx) => {
+          const item = document.createElement('div');
+          item.className = 'autocomplete-item' + (idx === activeIndex ? ' active' : '');
+          item.textContent = file;
+          item.addEventListener('click', () => selectFile(file));
+          autocompleteList.appendChild(item);
+        });
+      }
+
+      function updateActiveItem() {
+        const items = autocompleteList.querySelectorAll('.autocomplete-item');
+        items.forEach((item, idx) => {
+          if (idx === activeIndex) {
+            item.classList.add('active');
+            item.scrollIntoView({ block: 'nearest' });
+          } else {
+            item.classList.remove('active');
+          }
+        });
+      }
+
+      function hideAutocomplete() {
+        autocompleteList.style.display = 'none';
+        activeIndex = -1;
+      }
+
+      function selectFile(file) {
+        const val = inputEl.value;
+        const cursorIdx = inputEl.selectionStart;
+        const textBeforeCursor = val.substring(0, cursorIdx);
+        const textAfterCursor = val.substring(cursorIdx);
+        const beforeMatch = textBeforeCursor.replace(/@\S*$/, '');
+        inputEl.value = beforeMatch + '@' + file + ' ' + textAfterCursor;
+        const newCursorPos = beforeMatch.length + file.length + 2;
+        inputEl.setSelectionRange(newCursorPos, newCursorPos);
+        hideAutocomplete();
+        inputEl.focus();
+      }
+
+      // Extension message router
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+
+        if (msg.type === 'init') {
+          const optVal = msg.settings.provider + ':' + msg.settings.model;
+          for (let i = 0; i < modelSelect.options.length; i++) {
+            if (modelSelect.options[i].value === optVal) {
+              modelSelect.selectedIndex = i;
+              break;
+            }
+          }
+          activeProvider = msg.settings.provider;
+          activeModel = msg.settings.model;
+          selectMode(msg.settings.mode);
+        } else if (msg.type === 'initialState') {
+          const optVal = msg.provider + ':' + msg.model;
+          for (let i = 0; i < modelSelect.options.length; i++) {
+            if (modelSelect.options[i].value === optVal) {
+              modelSelect.selectedIndex = i;
+              break;
+            }
+          }
+          activeProvider = msg.provider;
+          activeModel = msg.model;
+        } else if (msg.type === 'filesList') {
+          allFiles = msg.files;
+        } else if (msg.type === 'ollamaModels') {
+          const ollamaGroup = modelSelect.querySelector('optgroup[label="Ollama"]');
+          if (ollamaGroup && msg.models && msg.models.length > 0) {
+            ollamaGroup.innerHTML = '';
+            msg.models.forEach(model => {
+              const opt = document.createElement('option');
+              opt.value = 'ollama:' + model;
+              opt.textContent = model;
+              ollamaGroup.appendChild(opt);
+            });
+            const optVal = activeProvider + ':' + activeModel;
+            for (let i = 0; i < modelSelect.options.length; i++) {
+              if (modelSelect.options[i].value === optVal) {
+                modelSelect.selectedIndex = i;
+                break;
+              }
+            }
+          }
+        } else if (msg.type === 'contextUsed') {
+          // Store chunk metadata temporarily
+          tempChunks = msg.chunks ?? [];
+        } else if (msg.type === 'tokenCount') {
+          // Update tokens badge in chat mode
+          const numK = (msg.used / 1000).toFixed(1);
+          const limitK = (msg.limit / 1000).toFixed(0);
+          tokenBadge.textContent = `~${numK}k / ${limitK}k tokens`;
+        } else if (msg.type === 'assistantToken') {
+          hideLoadingIndicator();
+          let bubble = currentAssistantBubble || activeStepBubble;
+          if (!bubble) {
+            currentAssistantBubble = appendBubble('assistant', '');
+            currentAssistantBubble.setAttribute('data-raw', '');
+            bubble = currentAssistantBubble;
+          }
+          const currentText = bubble.getAttribute('data-raw') + msg.token;
+          bubble.setAttribute('data-raw', currentText);
+          
+          // Render markdown dynamically
+          bubble.innerHTML = renderMarkdown(currentText);
+          bubble.classList.add('markdown-content');
+
+          // Append cursor inline inside last element
+          const lastChild = bubble.lastElementChild;
+          if (lastChild) {
+            const cursor = document.createElement('span');
+            cursor.className = 'streaming-cursor';
+            cursor.textContent = '▋';
+            lastChild.appendChild(cursor);
+          } else {
+            bubble.innerHTML += '<span class="streaming-cursor">▋</span>';
+          }
+          
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        } else if (msg.type === 'plan') {
+          hideLoadingIndicator();
+          isStreaming = false;
+          sendBtn.disabled = false;
+          currentSteps = msg.steps;
+          currentSessionId = msg.session_id;
+          renderPlan(currentSteps);
+          executeNextStep();
+        } else if (msg.type === 'assistantDone') {
+          hideLoadingIndicator();
+          isStreaming = false;
+          sendBtn.disabled = false;
+          
+          const bubble = currentAssistantBubble || activeStepBubble;
+          if (bubble) {
+            const rawText = bubble.getAttribute('data-raw');
+            
+            // Build and append context list inside explanation
+            const contextHtml = buildContextDetails(tempChunks);
+            bubble.innerHTML = renderMarkdown(rawText) + contextHtml;
+            bubble.classList.add('markdown-content');
+
+            // Save to messages history list
+            currentMessages.push({ role: 'assistant', content: rawText });
+
+            if (currentAssistantBubble) currentAssistantBubble = null;
+            
+            // Check if step and edits exist
+            if (msg.step_id) {
+              activeStepBubble = null;
+              if (msg.edits && msg.edits.length > 0) {
+                // If edits exist, show Diff accept/reject summary card
+                renderDiffCard(msg.step_id, msg.edits, msg.diffSummary);
+              } else {
+                // No edits (research/verify step), mark step done and loop
+                const step = currentSteps.find(s => s.id === msg.step_id);
+                if (step) {
+                  step.status = 'done';
+                  updateStep(msg.step_id, 'done');
+                }
+                executeNextStep();
+              }
+            }
+          }
+          tempChunks = []; // Reset context list
+        } else if (msg.type === 'editApplied') {
+          // Confirm clicked and edits applied successfully
+          const step = currentSteps.find(s => s.id === msg.step_id);
+          if (step) {
+            step.status = 'done';
+            updateStep(msg.step_id, 'done');
+          }
+          if (msg.files && msg.files.length > 0) {
+            const htmlFile = msg.files.find(f => f.endsWith('.html'));
+            if (htmlFile) {
+              appendPreviewButton(htmlFile);
+            }
+          }
+          executeNextStep();
+        } else if (msg.type === 'editFailed') {
+          // Confirm clicked but edits failed
+          const step = currentSteps.find(s => s.id === msg.step_id);
+          if (step) {
+            step.status = 'error';
+            updateStep(msg.step_id, 'error');
+          }
+          appendBubble('system', `Changes application failed: ${escapeHtml(msg.error || 'Unknown error')}`);
+          appendRetryButton();
+        } else if (msg.type === 'editRejected') {
+          // Reject clicked
+          const step = currentSteps.find(s => s.id === msg.step_id);
+          if (step) {
+            step.status = 'rejected';
+            updateStep(msg.step_id, 'rejected');
+          }
+          appendBubble('system', 'Edit rejected — ask agent to try differently');
+          appendRetryButton();
+        } else if (msg.type === 'handoff') {
+          appendBubble('handoff', '↻ ' + msg.text);
+        } else if (msg.type === 'systemMessage') {
+          hideLoadingIndicator();
+          appendBubble('system', msg.text);
+          isStreaming = false;
+          sendBtn.disabled = false;
+          if (currentAssistantBubble) {
+            currentAssistantBubble.classList.remove('cursor');
+            currentAssistantBubble = null;
+          }
+          if (activeStepBubble) {
+            activeStepBubble.classList.remove('cursor');
+            activeStepBubble = null;
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

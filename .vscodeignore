@@ -1,0 +1,13 @@
+.vscode/**
+node_modules/**
+src/**
+.gitignore
+webpack.config.js
+tsconfig.json
+**/*.ts
+**/*.map
+.venv/**
+.agentindex/**
+**/*.pyc
+**/__pycache__/**
+sidecar/test_agent.py
